@@ -35,9 +35,9 @@ const MESSAGES: Record<number, string> = {
   403: 'Ta strona nie ma dostępu do serwera analizy (CORS).',
   413: 'Dokument jest zbyt długi do analizy.',
   429: 'Zbyt wiele analiz w krótkim czasie. Odczekaj minutę i spróbuj ponownie.',
-  502: 'Usługa AI zwróciła błąd. Spróbuj ponownie za chwilę.',
-  503: 'Usługa AI jest chwilowo przeciążona lub wyczerpano darmowy limit. Spróbuj za kilka minut.',
-  504: 'Usługa AI nie odpowiedziała na czas. Spróbuj ponownie.',
+  502: 'Usługa analizy zwróciła błąd. Spróbuj ponownie za chwilę.',
+  503: 'Usługa analizy jest chwilowo przeciążona. Spróbuj ponownie za kilka minut.',
+  504: 'Analiza trwała zbyt długo. Spróbuj ponownie.',
 }
 
 export function apiBaseUrl(): string {

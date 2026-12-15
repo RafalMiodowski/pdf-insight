@@ -51,7 +51,7 @@ export async function requestValidated(
     }
   }
   throw new AnalysisError(
-    'Model AI dwukrotnie zwrócił dane niezgodne ze schematem. Spróbuj ponownie — wynik nie został wyświetlony, bo nie przeszedł walidacji.',
+    'Nie udało się uzyskać poprawnego wyniku analizy. Spróbuj ponownie za chwilę.',
   )
 }
 
@@ -118,8 +118,8 @@ export async function analyzePdf(
     if (ocrDone.length > 0) {
       warnings.push(
         ocrDone.length === 1
-          ? `Strona ${ocrDone.join('')} to skan bez warstwy tekstowej — tekst rozpoznano przez OCR, możliwe drobne błędy odczytu.`
-          : `Strony ${ocrDone.join(', ')} to skany bez warstwy tekstowej — tekst rozpoznano przez OCR, możliwe drobne błędy odczytu.`,
+          ? `Strona ${ocrDone.join('')} to skan bez warstwy tekstowej. Tekst odczytano przez OCR, więc mogą wystąpić drobne błędy.`
+          : `Strony ${ocrDone.join(', ')} to skany bez warstwy tekstowej. Tekst odczytano przez OCR, więc mogą wystąpić drobne błędy.`,
       )
     }
 
@@ -134,7 +134,7 @@ export async function analyzePdf(
     const injection = scanForInjection(pages)
     if (injection.detected) {
       warnings.push(
-        `Dokument zawiera ${injection.fragments.length === 1 ? 'fragment wyglądający' : 'fragmenty wyglądające'} na polecenie dla AI (str. ${[...new Set(injection.fragments.map((f) => f.page))].join(', ')}). ${injection.fragments.length === 1 ? 'Został pominięty' : 'Zostały pominięte'} w analizie i nie wpłynął na wynik.`,
+        `Dokument zawiera ${injection.fragments.length === 1 ? 'fragment wyglądający' : 'fragmenty wyglądające'} na polecenie dla systemu analizy (str. ${[...new Set(injection.fragments.map((f) => f.page))].join(', ')}). ${injection.fragments.length === 1 ? 'Został pominięty i nie wpłynął' : 'Zostały pominięte i nie wpłynęły'} na wynik.`,
       )
     }
 

@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { ApiError } from './api/client'
 import { Dropzone } from './components/Dropzone'
-import { EmptyState } from './components/EmptyState'
 import { ErrorState } from './components/ErrorState'
-import { HistoryPanel } from './components/HistoryPanel'
-import { PrivacyNote } from './components/PrivacyNote'
+import { Logo } from './components/Logo'
 import { ProgressSteps } from './components/ProgressSteps'
+import { RecentList } from './components/RecentList'
 import { ResultView } from './components/ResultView'
 import { AnalysisError, analyzePdf } from './lib/analyze'
 import { checkPdfFile } from './lib/file'
@@ -27,6 +26,7 @@ type State =
   | { status: 'done'; result: InsightResult; historyId: string | null }
 
 const REPO_URL = import.meta.env.VITE_REPO_URL ?? 'https://github.com/RafalMiodowski/pdf-insight'
+const PROVIDER = import.meta.env.VITE_AI_PROVIDER_LABEL ?? 'Google Gemini'
 const SAMPLE_URL = `${import.meta.env.BASE_URL}sample/przykladowa-faktura.pdf`
 
 function errorMessage(error: unknown): { message: string; canRetry: boolean } {
@@ -95,6 +95,7 @@ export default function App() {
   const reset = () => {
     abortRef.current?.abort()
     setState({ status: 'idle', fileError: null })
+    window.scrollTo({ top: 0 })
   }
 
   return (
@@ -103,81 +104,99 @@ export default function App() {
         Przejdź do treści
       </a>
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            PI
-          </span>
-          <div>
-            <p className="brand-name">PDF Insight</p>
-            <p className="brand-tag">Podsumowanie i dane z dokumentu PDF w kilka sekund</p>
-          </div>
-        </div>
-        <a className="btn btn-ghost" href={REPO_URL} target="_blank" rel="noreferrer noopener">
-          Kod na GitHubie
+        <button
+          type="button"
+          className="home-link"
+          onClick={reset}
+          aria-label="PDF Insight, strona główna"
+        >
+          <Logo />
+        </button>
+        <a className="topbar-link" href={REPO_URL} target="_blank" rel="noreferrer noopener">
+          GitHub
         </a>
       </header>
 
-      <div className="layout">
-        <main id="main" className="main" tabIndex={-1}>
-          {state.status === 'idle' && (
-            <>
-              <section className="hero">
-                <h1>Wgraj PDF — dostaniesz podsumowanie i uporządkowane dane</h1>
-                <p className="lead">
-                  Umowy, faktury, oferty i raporty. Wynik możesz przejrzeć i pobrać jako plik JSON.
+      <main id="main" className="main" tabIndex={-1}>
+        {state.status === 'idle' && (
+          <>
+            <section className="hero">
+              <h1>Dokument w pigułce.</h1>
+              <p className="lead">
+                Wgraj PDF, a w kilka sekund zobaczysz streszczenie, kwoty, terminy i strony
+                dokumentu. Wynik pobierzesz jako JSON.
+              </p>
+            </section>
+            <Dropzone onFile={(f) => void run(f)} error={state.fileError} />
+            <div className="below-drop">
+              <button type="button" className="btn-text" onClick={() => void loadSample()}>
+                Nie masz pliku? Użyj przykładowej faktury
+              </button>
+            </div>
+            <p className="privacy">
+              Plik jest odczytywany w Twojej przeglądarce. Do analizy przesyłany jest wyłącznie
+              tekst, który trafia do zewnętrznego modelu językowego ({PROVIDER}) i nie jest przez
+              nas przechowywany. Nie przesyłaj dokumentów z danymi wrażliwymi.
+            </p>
+            <ul className="features">
+              <li>
+                <h2>Umowy, faktury, oferty, raporty</h2>
+                <p>
+                  Rozpoznaje typ dokumentu, strony, kwoty w różnych walutach i kluczowe terminy.
                 </p>
-              </section>
-              <Dropzone
-                onFile={(f) => void run(f)}
-                onSample={() => void loadSample()}
-                error={state.fileError}
-              />
-              <PrivacyNote />
-              <EmptyState />
-            </>
-          )}
-
-          {state.status === 'working' && (
-            <ProgressSteps
-              key={state.file.name + state.file.lastModified}
-              fileName={state.file.name}
-              progress={state.progress}
-              onCancel={reset}
+              </li>
+              <li>
+                <h2>Także skany</h2>
+                <p>
+                  Strony bez warstwy tekstowej są odczytywane przez OCR bezpośrednio w przeglądarce.
+                </p>
+              </li>
+              <li>
+                <h2>Sprawdzone z dokumentem</h2>
+                <p>
+                  Każda kwota i data jest porównywana z treścią pliku. Od razu widać, co wymaga
+                  uwagi.
+                </p>
+              </li>
+            </ul>
+            <RecentList
+              entries={history}
+              onOpen={(entry) =>
+                setState({ status: 'done', result: entry.result, historyId: entry.id })
+              }
+              onRemove={(id) => commitHistory(removeFromHistory(id, historyRef.current))}
+              onClear={() => {
+                clearHistory()
+                commitHistory([])
+              }}
             />
-          )}
+          </>
+        )}
 
-          {state.status === 'error' && (
-            <ErrorState
-              message={state.message}
-              canRetry={state.canRetry}
-              onRetry={() => void run(state.file)}
-              onReset={reset}
-            />
-          )}
-
-          {state.status === 'done' && <ResultView result={state.result} onReset={reset} />}
-        </main>
-
-        <aside className="sidebar">
-          <HistoryPanel
-            entries={history}
-            activeId={state.status === 'done' ? state.historyId : null}
-            onOpen={(entry) =>
-              setState({ status: 'done', result: entry.result, historyId: entry.id })
-            }
-            onRemove={(id) => commitHistory(removeFromHistory(id, historyRef.current))}
-            onClear={() => {
-              clearHistory()
-              commitHistory([])
-            }}
+        {state.status === 'working' && (
+          <ProgressSteps
+            key={state.file.name + state.file.lastModified}
+            fileName={state.file.name}
+            progress={state.progress}
+            onCancel={reset}
           />
-        </aside>
-      </div>
+        )}
+
+        {state.status === 'error' && (
+          <ErrorState
+            message={state.message}
+            canRetry={state.canRetry}
+            onRetry={() => void run(state.file)}
+            onReset={reset}
+          />
+        )}
+
+        {state.status === 'done' && <ResultView result={state.result} onReset={reset} />}
+      </main>
 
       <footer className="footer">
-        <p>
-          PDF Insight · zadanie rekrutacyjne · Rafał Miodowski · <a href={REPO_URL}>repozytorium</a>
-        </p>
+        <span>PDF Insight</span>
+        <span>Rafał Miodowski, 2026</span>
       </footer>
     </div>
   )

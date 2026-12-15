@@ -1,13 +1,12 @@
+const NUMBER = new Intl.NumberFormat('pl-PL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+})
+
+/** „184 500,00 zł”, „8 600,00 EUR” — jednolicie, z separatorem tysięcy także dla 4 cyfr. */
 export function formatAmount(value: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('pl-PL', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 2,
-    }).format(value)
-  } catch {
-    return `${value.toLocaleString('pl-PL')} ${currency}`
-  }
+  return `${NUMBER.format(value)} ${currency === 'PLN' ? 'zł' : currency}`
 }
 
 export function formatDate(iso: string): string {

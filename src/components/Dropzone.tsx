@@ -2,25 +2,20 @@ import { useId, useRef, useState, type DragEvent, type KeyboardEvent } from 'rea
 
 interface Props {
   onFile: (file: File) => void
-  onSample: () => void
-  disabled?: boolean
   error?: string | null
 }
 
-export function Dropzone({ onFile, onSample, disabled = false, error = null }: Props) {
+export function Dropzone({ onFile, error = null }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const hintId = useId()
   const errorId = useId()
 
-  const open = () => {
-    if (!disabled) inputRef.current?.click()
-  }
+  const open = () => inputRef.current?.click()
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setDragging(false)
-    if (disabled) return
     const file = event.dataTransfer.files[0]
     if (file) onFile(file)
   }
@@ -33,55 +28,37 @@ export function Dropzone({ onFile, onSample, disabled = false, error = null }: P
   }
 
   return (
-    <div className="dropzone-wrap">
+    <div className="drop-wrap">
       <div
-        className={`dropzone${dragging ? ' is-dragging' : ''}${disabled ? ' is-disabled' : ''}${error ? ' has-error' : ''}`}
+        className={`drop${dragging ? ' is-dragging' : ''}${error ? ' has-error' : ''}`}
         role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled}
+        tabIndex={0}
+        aria-label="Wybierz plik PDF do analizy"
         aria-describedby={error ? `${hintId} ${errorId}` : hintId}
         onClick={open}
         onKeyDown={onKeyDown}
         onDragOver={(e) => {
           e.preventDefault()
-          if (!disabled) setDragging(true)
+          setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <svg className="dropzone-icon" viewBox="0 0 48 48" aria-hidden="true">
-          <path
-            d="M14 6h14l10 10v24a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M28 6v10h10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M24 34V22m0 0-5 5m5-5 5 5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <p className="dropzone-title">
-          {dragging ? 'Upuść plik, aby rozpocząć analizę' : 'Przeciągnij tutaj plik PDF'}
-        </p>
-        <p className="dropzone-sub">
-          albo <span className="link-like">wybierz z dysku</span>
-        </p>
-        <p className="dropzone-hint" id={hintId}>
-          Tylko PDF, maks. 10 MB · skany rozpoznawane przez OCR
-        </p>
+        <span className="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5" />
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </span>
+        <span className="drop-title">
+          {dragging ? 'Upuść, aby rozpocząć' : 'Upuść plik PDF tutaj'}
+        </span>
+        <span className="drop-sub">
+          lub <span className="drop-link">wybierz z dysku</span>
+        </span>
+        <span className="drop-hint" id={hintId}>
+          PDF do 10 MB. Zeskanowane strony są odczytywane automatycznie.
+        </span>
         <input
           ref={inputRef}
           type="file"
@@ -101,14 +78,6 @@ export function Dropzone({ onFile, onSample, disabled = false, error = null }: P
           {error}
         </p>
       )}
-      <button
-        type="button"
-        className="btn btn-ghost sample-btn"
-        onClick={onSample}
-        disabled={disabled}
-      >
-        Nie masz pliku pod ręką? Wypróbuj na przykładowym PDF
-      </button>
     </div>
   )
 }
