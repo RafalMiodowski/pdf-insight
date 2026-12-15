@@ -35,7 +35,7 @@ Wymagania pochodzą z briefu rekrutacyjnego: schemat wyniku (sekcja 04) jest kon
 
 - Tekst i OCR w przeglądarce, do API idzie tylko tekst.
 - Pliki OCR serwowane z własnej domeny (bez CDN).
-- Backend niezależny od dostawcy: format OpenAI Chat Completions; domyślnie Gemini 2.5 Flash, `temperature: 0`, `response_format: json_object`.
+- Backend niezależny od dostawcy: format OpenAI Chat Completions; domyślnie Gemini 3.5 Flash, `temperature: 0`, `response_format: json_object`.
 - Model zwraca `summarySentences[]` (walidowalna liczba zdań); eksport ma `summary: string` zgodnie z briefem.
 - Dokumenty > 40 tys. znaków: fragmenty po stronach, encje, kwoty i daty łączone deterministycznie, opis składa model w trybie `merge`.
 

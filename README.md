@@ -60,7 +60,7 @@ scripts/        kopiowanie plików OCR do public/ocr przed buildem
 2. **Pliki OCR (worker, WASM, modele językowe) z własnej domeny,** kopiowane z `node_modules` do builda. Brak zależności od zewnętrznego CDN, a model ładuje się dopiero, gdy dokument zawiera skan.
 3. **Cloudflare Worker jako proxy.** Jest darmowy, ma sekrety, wbudowany limit żądań i działa bez utrzymywania serwera. Klucz API nigdy nie trafia do frontendu.
 4. **Backend niezależny od dostawcy.** Worker używa formatu OpenAI Chat Completions, więc zmiana Gemini na Azure OpenAI, OpenAI czy Groq to zmiana `LLM_BASE_URL`, `LLM_MODEL`, `LLM_AUTH_HEADER` i sekretu, bez zmian w kodzie.
-5. **Gemini 2.5 Flash (darmowy limit), temperatura 0, tryb JSON.** Szybki, dobry w języku polskim, demo działa bez kosztów.
+5. **Gemini 3.5 Flash (darmowy limit), temperatura 0, tryb JSON.** Szybki, dobry w języku polskim, demo działa bez kosztów.
 6. **Dwa schematy Zod:** odpowiedź modelu (`summarySentences: string[]`) i wynik końcowy (`summary: string`, dokładnie jak w briefie). Liczenia zdań po kropkach nie da się zrobić wiarygodnie („sp. z o.o.”, „12.03.2026 r.”).
 7. **Normalizacja przed walidacją** (np. „zł” → `PLN`, „184 500,00” → `184500`, „12.03.2026” → `2026-03-12`) zmienia tylko zapis, nigdy treść. Dzięki temu rzadziej potrzebna jest ponowna próba.
 8. **Dodane pola** (dozwolone przez brief): `amounts[].verified`, `dates[].verified` i `meta` (model, czas, strony OCR, ostrzeżenia, wykryte injection, statystyka weryfikacji). Żadne pole ze schematu nie zostało usunięte.
