@@ -1,0 +1,19 @@
+name = "pdf-insight-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Gemini przez endpoint zgodny z OpenAI. Zmiana dostawcy = zmiana tych trzech wartości + sekretu.
+LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+LLM_MODEL = "gemini-2.5-flash"
+LLM_REASONING_EFFORT = "none"
+LLM_AUTH_HEADER = "bearer"
+ALLOWED_ORIGINS = "https://rafalmiodowski.github.io,http://localhost:5173,http://localhost:4173"
+MAX_TEXT_CHARS = "120000"
+
+# Limit żądań: 20 na minutę z jednego adresu IP
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
