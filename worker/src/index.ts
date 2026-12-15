@@ -15,6 +15,8 @@ export interface Env {
   /** Dowolny endpoint zgodny z OpenAI Chat Completions (Gemini, Azure OpenAI, OpenAI, Groq…). */
   LLM_BASE_URL: string
   LLM_MODEL: string
+  /** Model zapasowy, gdy główny jest przeciążony (503/429/5xx). Opcjonalny. */
+  LLM_FALLBACK_MODEL?: string
   LLM_REASONING_EFFORT?: string
   /** "bearer" (Gemini, OpenAI, Groq) albo "api-key" (Azure OpenAI). */
   LLM_AUTH_HEADER?: string
@@ -23,7 +25,11 @@ export interface Env {
   RATE_LIMITER?: RateLimit
 }
 
-const UPSTREAM_TIMEOUT_MS = 45_000
+/** Limit pierwszej próby — po nim przełączamy się na model zapasowy (wymaganie: wynik < 30 s). */
+const PRIMARY_TIMEOUT_MS = 15_000
+const FALLBACK_TIMEOUT_MS = 22_000
+
+const isTransient = (status: number) => status === 429 || status >= 500
 
 function json(data: unknown, status: number, extra: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
@@ -68,11 +74,13 @@ function buildMessages(input: AnalyzeInput): ChatMessage[] {
 
 async function callModel(
   env: Env,
+  model: string,
   messages: ChatMessage[],
   withReasoning: boolean,
+  timeoutMs: number,
 ): Promise<Response> {
   const body: Record<string, unknown> = {
-    model: env.LLM_MODEL,
+    model,
     messages,
     temperature: 0,
     response_format: { type: 'json_object' },
@@ -87,7 +95,7 @@ async function callModel(
         : { Authorization: `Bearer ${env.LLM_API_KEY}` }),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   })
 }
 
@@ -115,18 +123,36 @@ async function analyze(
   if (!checked.ok) return error(checked.status, checked.code, checked.message, cors)
 
   const messages = buildMessages(checked.value)
-  let upstream: Response
-  try {
-    upstream = await callModel(env, messages, true)
+  const callWith = async (model: string, timeoutMs: number): Promise<Response> => {
+    const first = await callModel(env, model, messages, true, timeoutMs)
     // część modeli nie obsługuje reasoning_effort — wtedy jedna próba bez tego parametru
-    if (upstream.status === 400 && env.LLM_REASONING_EFFORT)
-      upstream = await callModel(env, messages, false)
-  } catch {
-    return error(504, 'UPSTREAM_TIMEOUT', 'AI provider did not respond in time', cors)
+    if (first.status === 400 && env.LLM_REASONING_EFFORT)
+      return callModel(env, model, messages, false, timeoutMs)
+    return first
   }
 
-  if (upstream.status === 429)
-    return error(503, 'UPSTREAM_RATE_LIMIT', 'AI provider rate limit reached', cors)
+  let upstream: Response | null = null
+  let usedModel = env.LLM_MODEL
+  try {
+    upstream = await callWith(usedModel, PRIMARY_TIMEOUT_MS)
+  } catch {
+    upstream = null // przekroczony czas pierwszej próby
+  }
+  // model przeciążony, chwilowo niedostępny albo zbyt wolny — model zapasowy
+  if ((upstream === null || isTransient(upstream.status)) && env.LLM_FALLBACK_MODEL) {
+    usedModel = env.LLM_FALLBACK_MODEL
+    try {
+      upstream = await callWith(usedModel, FALLBACK_TIMEOUT_MS)
+    } catch {
+      upstream = null
+    }
+  }
+  if (upstream === null)
+    return error(504, 'UPSTREAM_TIMEOUT', 'AI provider did not respond in time', cors)
+
+  if (upstream.status === 429 || upstream.status === 503) {
+    return error(503, 'UPSTREAM_BUSY', 'AI provider is busy', cors)
+  }
   if (!upstream.ok)
     return error(502, 'UPSTREAM_ERROR', `AI provider error ${upstream.status}`, cors)
 
@@ -143,7 +169,7 @@ async function analyze(
 
   // Treści dokumentu nie logujemy ani nie zapisujemy — Worker jest bezstanowy.
   return json(
-    { result: extractJson(content), raw: content.slice(0, 60_000), model: env.LLM_MODEL },
+    { result: extractJson(content), raw: content.slice(0, 60_000), model: usedModel },
     200,
     cors,
   )

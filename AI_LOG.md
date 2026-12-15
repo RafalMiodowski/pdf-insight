@@ -43,4 +43,5 @@
 
 - `npm run lint`, `npm run typecheck`, `npm test` (Vitest) po każdej większej zmianie, a w CI przy każdym pushu.
 - Test end-to-end w Chrome (Playwright) na **prawdziwym pliku umowy**: frontend + Worker uruchomiony lokalnie (`wrangler dev`) + atrapa LLM w miejscu Gemini. Atrapa celowo zwracała najpierw błędną odpowiedź (2 zdania zamiast 3–5), żeby sprawdzić ponowną próbę. Atrapa logowała, co dostaje, i potwierdziła, że: polecenie ze s. 4 **nie trafia do modelu**, strona 11 przychodzi jako tekst z OCR (z kwotą 13 100 zł z aneksu), a żądania z obcej domeny są odrzucane (403).
+- Pomiary na produkcji (PowerShell → Worker → Gemini) pokazały, że darmowy `gemini-3.5-flash` odpowiada w 7–45 s i chwilami zwraca 503, a pierwsza analiza faktury trwała 32 s (wymóg: < 30 s). Zmieniłem model główny na `flash-lite`, dodałem model zapasowy i limit 15 s na pierwszą próbę. Przełączanie sprawdziłem na atrapie, która się zawiesza lub zwraca 503.
 - Zrzuty ekranu w rozdzielczości 1366 px i 360 px, sprawdzenie konsoli przeglądarki (zero błędów i ostrzeżeń).
